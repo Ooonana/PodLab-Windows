@@ -1,0 +1,50 @@
+name: Build and release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    permissions:
+      contents: write
+    env:
+      NUGET_PACKAGES: ${{ runner.temp }}/podlab-nuget
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test
+        run: |
+          dotnet run -c Release --project tests/PodLab.Tests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s bridge -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish portable package
+        run: |
+          dotnet publish src/PodLab.Windows -c Release -r win-x64 --self-contained true -o dist/stage
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item README.md,LICENSE,THIRD_PARTY_NOTICES.md dist/stage
+          Copy-Item -Recurse notices dist/stage
+          foreach ($pack in 'microsoft.netcore.app.runtime.win-x64','microsoft.windowsdesktop.app.runtime.win-x64') {
+            $version = Get-ChildItem -LiteralPath (Join-Path $env:NUGET_PACKAGES $pack) -Directory | Select-Object -First 1
+            if (!$version) { throw "Missing runtime pack $pack" }
+            Get-ChildItem -LiteralPath $version.FullName -File | Where-Object Name -Match '^(LICENSE|THIRD-PARTY-NOTICES)' | ForEach-Object {
+              Copy-Item -LiteralPath $_.FullName -Destination (Join-Path 'dist/stage/notices' "$pack-$($_.Name)")
+            }
+          }
+          New-Item -ItemType Directory -Path dist/stage/bridge | Out-Null
+          Copy-Item bridge/podlab-noise dist/stage/bridge/
+          Compress-Archive -Path dist/stage/* -DestinationPath dist/PodLab-Windows-x64.zip
+          $hash=(Get-FileHash dist/PodLab-Windows-x64.zip).Hash.ToLowerInvariant()
+          Set-Content dist/PodLab-Windows-x64.zip.sha256 "$hash  PodLab-Windows-x64.zip" -Encoding ascii
+      - name: Create prerelease
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" --verify-tag --prerelease --title "PodLab for Windows $env:GITHUB_REF_NAME" --notes "Portable Windows x64 preview: on-demand AirPods battery and optional Linux noise-control bridge. No Test Mode or Windows driver. Real-device validation is pending." dist/PodLab-Windows-x64.zip dist/PodLab-Windows-x64.zip.sha256
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
