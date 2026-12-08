@@ -46,5 +46,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$env:GITHUB_REF_NAME" --verify-tag --prerelease --title "PodLab for Windows $env:GITHUB_REF_NAME" --notes "Portable Windows x64 preview: on-demand AirPods battery and optional Linux noise-control bridge. No Test Mode or Windows driver. Real-device validation is pending." dist/PodLab-Windows-x64.zip dist/PodLab-Windows-x64.zip.sha256
+          gh release create "$env:GITHUB_REF_NAME" --verify-tag --prerelease --title "PodLab for Windows $env:GITHUB_REF_NAME" --notes "Portable Windows x64 preview: on-demand AirPods battery and toggleable tray settings, and optional WPods or Linux noise control. PodLab installs no drivers and needs no Test Mode. Real-device validation is pending." dist/PodLab-Windows-x64.zip dist/PodLab-Windows-x64.zip.sha256
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

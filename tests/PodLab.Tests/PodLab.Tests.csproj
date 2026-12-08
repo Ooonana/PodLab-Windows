@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><Compile Include="../../src/PodLab.Windows/Battery.cs"/><Compile Include="../../src/PodLab.Windows/Bridge.cs"/></ItemGroup>
+  <ItemGroup><Compile Include="../../src/PodLab.Windows/Battery.cs"/><Compile Include="../../src/PodLab.Windows/Bridge.cs"/><Compile Include="../../src/PodLab.Windows/WPodsNoise.cs"/><Compile Include="../../src/PodLab.Windows/TraySettings.cs"/></ItemGroup>
 </Project>

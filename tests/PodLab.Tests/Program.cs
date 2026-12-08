@@ -18,4 +18,12 @@ foreach (var input in new[] { "u@host;touch", "-F@host", "u@host\n", "host", "u@
 Check(!new Bridge("WSL", "Debian --user root", address).Valid, "rejected WSL args");
 Check(!new Bridge("WSL", "Debian", "AA:BB:CC:DD:EE:FF;").Valid, "rejected address");
 Check(Bridge.IsMode("anc") && !Bridge.IsMode("restart"), "allowlisted mode");
+Check(new TraySettings() is { Battery: true, KeepInTray: true, NoiseBackend: "None", ValidNoise: false }, "lightweight defaults");
+Check(TraySettings.Migrate(new Bridge("SSH", "ryan@linux.local", address)).ValidNoise, "preserve Linux settings");
+Check(new TraySettings(NoiseBackend: "WPods", AirPods: address).ValidNoise && !new TraySettings(AirPods: address).ValidNoise, "WPods opt in");
+Check(WPodsNoise.TryAddress(address, out var mac) && Convert.ToHexString(WPodsNoise.OpenFrame(mac)) == "4150FFEEDDCCBBAA0000", "WPods open frame");
+Check(!WPodsNoise.TryAddress("00:00:00:00:00:00", out _) && !WPodsNoise.TryAddress(address + ";", out _), "invalid WPods address");
+Check(Convert.ToHexString(WPodsNoise.ModeFrame("anc")) == "0400040009000D02000000", "ANC packet");
+Check(WPodsNoise.ModeFrame("off")[7] == 1 && WPodsNoise.ModeFrame("transparency")[7] == 3 && WPodsNoise.ModeFrame("adaptive")[7] == 4, "other noise-mode packets");
+Check(WPodsNoise.OpenError(0) is null && WPodsNoise.OpenError(170)!.Contains("already") && WPodsNoise.OpenError(1167)!.Contains("Connect"), "service response errors");
 Console.WriteLine($"{count} assertions passed");
