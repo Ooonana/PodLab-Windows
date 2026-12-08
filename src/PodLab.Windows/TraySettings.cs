@@ -1,10 +1,10 @@
 namespace PodLab.Windows;
 
 internal sealed record TraySettings(bool Battery = true, bool KeepInTray = true, string NoiseBackend = "None",
-    string Target = "", string AirPods = "", bool ShowTrayBattery = false)
+    string Target = "", string AirPods = "", bool ShowTrayBattery = false, string? WPodsAirPods = null)
 {
     public bool ValidNoise => NoiseBackend switch {
-        "WPods" => WPodsNoise.TryAddress(AirPods, out _),
+        "WPods" => true,
         "SSH" or "WSL" => new Bridge(NoiseBackend, Target, AirPods).Valid,
         _ => false
     };

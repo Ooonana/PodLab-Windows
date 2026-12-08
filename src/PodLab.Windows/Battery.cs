@@ -1,7 +1,7 @@
 namespace PodLab.Windows;
 
 // Format cross-checked against Earshot's public Apple proximity advertisement implementation.
-internal sealed record Battery(string Model, int? Left, int? Right, int? Case)
+internal sealed record Battery(string Model, int? Left, int? Right, int? Case, int? Overall = null)
 {
     public const ushort Apple = 0x004C;
     public static Battery? Parse(ReadOnlySpan<byte> packet)
@@ -20,7 +20,7 @@ internal sealed record Battery(string Model, int? Left, int? Right, int? Case)
         var high = Level(packet[6] >> 4);
         var shell = Level(packet[7] & 15);
         if (model is 0x0A20 or 0x1F20)
-            return new(name, low ?? high, null, null);
+            return new(name, null, null, null, low ?? high);
         return new(name, reverse ? high : low, reverse ? low : high, shell);
     }
     private static int? Level(int value) => value <= 10 ? value * 10 : null;

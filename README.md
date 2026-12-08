@@ -4,7 +4,7 @@ A small Windows 10/11 x64 tray app for AirPods. No Windows Test Mode, Secure Boo
 
 ## Battery
 
-Extract the Windows release ZIP and run **PodLab.Windows.exe**. Open the case near your PC, then click **Check battery**. PodLab passively listens for compatible Bluetooth LE advertisements for about 6½ seconds, then stops. It displays approximate battery values, generally in 10% steps. A dash means not reported. Closed cases and in-ear buds may not report. Results are nearby advertisements, not proof of ownership or a link to the paired Windows endpoint. The scanner does not save Bluetooth addresses or run in the background. Closing the window hides it to the tray; use the tray menu to exit.
+Extract the Windows release ZIP and run **PodLab.Windows.exe**. Click **Check battery**, then close and reopen your AirPods case near the PC. PodLab passively listens for compatible Bluetooth LE advertisements for 10 seconds, then stops. If nothing usable arrives, it checks whether Windows has already cached a battery percentage for the connected headset. A Windows reading is a single headset percentage, not one for each bud or the case. It displays approximate battery values, generally in 10% steps. A dash means not reported. Closed cases and in-ear buds may not report. Results are nearby advertisements, not proof of ownership or a link to the paired Windows endpoint. The scanner does not save Bluetooth addresses or run in the background. Closing the window hides it to the tray; use the tray menu to exit.
 
 ## Tray Settings
 
@@ -16,9 +16,9 @@ The backend defaults to **Off** for new users. Existing valid Linux settings are
 
 ### WPods service (experimental)
 
-Choose **WPods** and enter the classic Bluetooth address of your Windows-paired AirPods, not the BLE scanner address. This requires an already-installed, running [WPods service](https://github.com/FPNDev/wpods) with a compatible adapter. PodLab does not install, start, stop, reconfigure, or bundle WPods, and doesn't change Test Mode or Secure Boot. WPods itself virtualizes the Bluetooth adapter and retains its own background cost, including after you turn off the integration in PodLab.
+Choose **WPods** and keep **Automatic** to use your only paired AirPods or the only connected pair. If several are connected, select the pair in Settings. For renamed AirPods, enable **Show all paired devices** and choose the device by name. No address entry, background pairing check, or extra radio scan is needed. This requires an already-installed, running [WPods service](https://github.com/FPNDev/wpods) with a compatible adapter. PodLab does not install, start, stop, reconfigure, or bundle WPods, and doesn't change Test Mode or Secure Boot. WPods itself virtualizes the Bluetooth adapter and retains its own background cost, including after you turn off the integration in PodLab.
 
-Each button press opens one short-lived local WPods control session. If WPods reports that its tray client already owns the session, try exiting that client without stopping the service. No noise changes are made on app start; PodLab doesn't send mic, audio, pairing-key, or unrelated setting requests to the service. This path is not yet verified against real AirPods or a live WPods service.
+**Check WPods connection** checks the service status without sending a noise-mode command. Each noise-control button press opens one short-lived local WPods control session. If WPods reports that its tray client already owns the session, try exiting that client without stopping the service. No noise changes are made on app start; PodLab doesn't send mic, audio, pairing-key, or unrelated setting requests to the service. This path is not yet verified against real AirPods or a live WPods service.
 
 ### Linux bridge
 

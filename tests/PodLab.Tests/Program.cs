@@ -20,10 +20,24 @@ Check(!new Bridge("WSL", "Debian", "AA:BB:CC:DD:EE:FF;").Valid, "rejected addres
 Check(Bridge.IsMode("anc") && !Bridge.IsMode("restart"), "allowlisted mode");
 Check(new TraySettings() is { Battery: true, KeepInTray: true, NoiseBackend: "None", ValidNoise: false }, "lightweight defaults");
 Check(TraySettings.Migrate(new Bridge("SSH", "ryan@linux.local", address)).ValidNoise, "preserve Linux settings");
-Check(new TraySettings(NoiseBackend: "WPods", AirPods: address).ValidNoise && !new TraySettings(AirPods: address).ValidNoise, "WPods opt in");
+Check(new TraySettings(NoiseBackend: "WPods").ValidNoise && !new TraySettings(AirPods: address).ValidNoise, "WPods opt in needs no address");
 Check(WPodsNoise.TryAddress(address, out var mac) && Convert.ToHexString(WPodsNoise.OpenFrame(mac)) == "4150FFEEDDCCBBAA0000", "WPods open frame");
 Check(!WPodsNoise.TryAddress("00:00:00:00:00:00", out _) && !WPodsNoise.TryAddress(address + ";", out _), "invalid WPods address");
 Check(Convert.ToHexString(WPodsNoise.ModeFrame("anc")) == "0400040009000D02000000", "ANC packet");
 Check(WPodsNoise.ModeFrame("off")[7] == 1 && WPodsNoise.ModeFrame("transparency")[7] == 3 && WPodsNoise.ModeFrame("adaptive")[7] == 4, "other noise-mode packets");
 Check(WPodsNoise.OpenError(0) is null && WPodsNoise.OpenError(170)!.Contains("already") && WPodsNoise.OpenError(1167)!.Contains("Connect"), "service response errors");
+Check(WPodsNoise.StatusError(1) is null && WPodsNoise.StatusError(2)!.Contains("adapter") && WPodsNoise.StatusError(3) is not null, "WPods service status");
+var airpods = new PairedPod("AirPods Pro", address, true);
+var otherPods = new PairedPod("AirPods Max", "AB:AA:CC:DD:EE:FF", false);
+var renamed = new PairedPod("Ryan's headphones", "55:AA:CC:DD:EE:FF", true);
+Check(PairedSelection.Select([airpods, otherPods, renamed], null) == airpods, "automatic prefers only connected AirPods");
+Check(PairedSelection.Select([otherPods, renamed], null) == otherPods, "automatic sole pair even if disconnected");
+Check(PairedSelection.Select([airpods, renamed], renamed.Address) == renamed, "explicit renamed paired device");
+bool Rejected(PairedPod[] devices, string? desired) { try { PairedSelection.Select(devices, desired); return false; } catch(IOException) { return true; } }
+Check(Rejected([renamed], null), "no silent selection of unrelated devices");
+Check(Rejected([airpods, otherPods with { Connected = true }], null), "no guessing between connected pairs");
+Check(Rejected([airpods], otherPods.Address), "don't silently replace an explicit selection");
+Check(WindowsBattery.NodeMatchesAddress(@"BTHENUM\DEV_AABBCCDDEEFF\1&0&AABBCCDDEEFF", "AABBCCDDEEFF"), "exact PnP match");
+Check(!WindowsBattery.NodeMatchesAddress(@"BTHENUM\DEV_AABBCCDDEEFF01", "AABBCCDDEEFF"), "no substring matches");
+Check(Battery.Parse(Convert.FromHexString("0719010A20208F0000")) is { Overall: 80, Left: null }, "Max reports one overall value");
 Console.WriteLine($"{count} assertions passed");

@@ -34,6 +34,36 @@ internal static class WPodsNoise
         _ => $"WPods could not open the control channel (Windows error {code})."
     };
 
+    internal static string? StatusError(byte state) => state switch {
+        1 => null,
+        0 => "WPods is still starting. Wait for it to report ready.",
+        2 => "WPods returned the Bluetooth adapter to Windows. Check the adapter status in WPods.",
+        3 => "WPods cannot use this Bluetooth adapter. Open WPods for the reason.",
+        4 => "WPods is updating. Try again after the update.",
+        _ => "Unknown WPods service state. Check the version and status in WPods."
+    };
+
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    internal static async Task RequireReadyAsync(CancellationToken token)
+    {
+        using var pipe = new NamedPipeClientStream(".", "WPods.Service", PipeDirection.InOut,
+            PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+        limit.CancelAfter(TimeSpan.FromSeconds(3));
+        try {
+            await pipe.ConnectAsync(1100, limit.Token);
+            pipe.ReadMode = PipeTransmissionMode.Message;
+            var msg = new byte[8192];
+            int size = await ReadMessage(pipe, msg, limit.Token);
+            if (size < 2 || msg[0] != 0x20) throw new IOException("WPods did not return a recognizable service status.");
+            if (StatusError(msg[1]) is { } error) throw new IOException(error);
+        } catch (TimeoutException) {
+            throw new IOException("WPods service is not running. PodLab does not install it or change Bluetooth drivers.");
+        } catch (OperationCanceledException) when (!token.IsCancellationRequested) {
+            throw new TimeoutException("WPods did not report its Bluetooth status.");
+        }
+    }
+
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     internal static async Task<string> SendAsync(ulong address, string mode, CancellationToken token)
     {
@@ -62,6 +92,8 @@ internal static class WPodsNoise
                     throw new IOException("The AirPods control channel closed before handshake.");
             }
             await Task.Delay(100, timeout.Token);
+            // Advertise standard AAP feature support like WPods does; don't change ear detection or request keys.
+            await pipe.WriteAsync(Convert.FromHexString("040004004D00FF00000000000000"), timeout.Token);
             await pipe.WriteAsync(request, timeout.Token);
             using var confirm = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
             confirm.CancelAfter(TimeSpan.FromMilliseconds(1500));
